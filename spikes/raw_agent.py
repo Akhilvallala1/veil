@@ -21,6 +21,7 @@ import httpx
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from veil.agent import unfinished
 from veil.driver.browser import BrowserDriver
 
 load_dotenv()
@@ -80,6 +81,10 @@ def main() -> None:
     final = None
     for step in range(1, args.max_steps + 1):
         dt = time.perf_counter() - t0
+        if stopped := unfinished(resp):
+            final = f"stopped: {stopped}"
+            steps.append({"step": step, "model_secs": round(dt, 2), "final": final})
+            break
         calls = [o for o in resp.output if o.type == "computer_call"]
         if not calls:
             final = resp.output_text

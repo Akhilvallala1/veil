@@ -163,7 +163,7 @@ Requirements: macOS (OCR uses Apple Vision on-device), Python 3.12, [uv](https:/
 ```bash
 git clone https://github.com/Akhilvallala1/veil && cd veil
 uv sync && uv run playwright install chromium
-uv run pytest -q                                 # 44 tests, no network needed
+uv run pytest -q                                 # 51 tests, no network needed
 
 cp .env.example .env                             # add MODEL_API_KEY (Meta)
 uv run uvicorn bench.worlds.payer_portal:app --port 8100 &   # synthetic portal
