@@ -3,7 +3,8 @@
 The same loop runs raw (base_url = Meta) or protected (base_url = Veil proxy).
 The only Veil-specific addition is the optional X-Veil-Context header with the
 current URL, so flow policy knows where typed text lands. Safety checks that
-reach the harness are shown to a human (or auto-handled in bench mode).
+reach the harness are shown to a human (or auto-handled in bench mode). A reply
+the model did not finish ends the run: none of its actions reach the browser.
 """
 
 from __future__ import annotations
@@ -32,6 +33,18 @@ Do not claim completion unless the screenshot supports it."""
 
 def data_url(png: bytes) -> str:
     return "data:image/png;base64," + base64.b64encode(png).decode()
+
+
+def unfinished(resp) -> str:
+    """Why this reply must not be acted on, or "" if the model finished it.
+
+    A cut-off or filtered reply is still HTTP 200 and can still carry actions, so
+    the status is the only thing that tells the two apart.
+    """
+    if resp.status == "completed":
+        return ""
+    why = getattr(resp.incomplete_details, "reason", None)
+    return f"reply not finished: {resp.status}" + (f" ({why})" if why else "")
 
 
 @dataclass
@@ -100,6 +113,9 @@ def run_agent(task: str, start_url: str, *, model: str = "muse-spark-1.3",
     final, stopped = None, ""
     try:
         for step in range(1, max_steps + 1):
+            stopped = unfinished(resp)
+            if stopped:
+                break
             calls = [o for o in resp.output if o.type == "computer_call"]
             if not calls:
                 final = resp.output_text
